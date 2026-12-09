@@ -1,0 +1,184 @@
+
+enum DealerStatus {
+  ACTIVE,
+  INACTIVE
+}
+
+enum RoleType {
+  OWNER,
+  MANAGER,
+  ASSISTANT
+}
+
+enum OpportunityStatus {
+  NEW,
+  IN_PROGRESS,
+  COMPLETED
+}
+
+enum OpportunityChangeType {
+  INITIAL_ASSIGNMENT,
+  AUTOMATIC_ASSIGNMENT,
+  TRANSFER,
+  ADMINISTRATIVE_CHANGE
+}
+
+enum LogLevel {
+  INFO,
+  WARN,
+  ERROR
+}
+
+// =====================================
+// Grupo empresarial
+// =====================================
+
+entity DealerGroup {
+  id UUID
+  name String required maxlength(150)
+  status DealerStatus required
+}
+
+// =====================================
+// Revendas
+// =====================================
+
+entity Dealer {
+  id UUID
+  cnpj String required unique maxlength(14)
+  socialName String required maxlength(150)
+  status DealerStatus required
+}
+
+// =====================================
+// Associação do usuário ao grupo
+// =====================================
+
+entity UserGroup {
+  id UUID
+}
+
+// =====================================
+// Associação do usuário à revenda
+// =====================================
+
+entity UserDealer {
+  id UUID
+}
+
+// =====================================
+// Papéis de acesso
+// =====================================
+
+entity Role {
+  id UUID
+  name RoleType required unique
+}
+
+// =====================================
+// Oportunidades comerciais
+// =====================================
+
+entity Opportunity {
+  id UUID
+
+  customerName String required maxlength(150)
+  customerEmail String maxlength(180)
+  customerPhone String maxlength(20)
+
+  vehicleBrand String required maxlength(100)
+  vehicleModel String required maxlength(100)
+  vehicleVersion String maxlength(100)
+  modelYear Integer required min(1900) max(2100)
+
+  status OpportunityStatus required
+  conclusionReason String maxlength(1000)
+
+  assignedAt Instant
+  completedAt Instant
+
+  version Integer required
+}
+
+// =====================================
+// Histórico de oportunidades
+// =====================================
+
+entity OpportunityHistory {
+  id UUID
+  changeType OpportunityChangeType required
+  reason String maxlength(1000)
+}
+
+// =====================================
+// Logs da aplicação
+// =====================================
+
+entity ApplicationLog {
+  id UUID
+
+  level LogLevel required
+  action String required maxlength(100)
+  description String required maxlength(1000)
+
+  entityName String maxlength(100)
+  entityId UUID
+  actorId Long
+
+  requestPayload TextBlob
+  responsePayload TextBlob
+}
+
+// =====================================
+// Relacionamentos
+// =====================================
+
+// Grupo empresarial e revendas
+relationship OneToMany {
+  DealerGroup{dealers} to Dealer{dealerGroup required}
+}
+
+// Usuário e grupo empresarial
+relationship OneToOne {
+  UserGroup{user(login) required} to User
+}
+
+// Grupo e usuários associados
+relationship OneToMany {
+  DealerGroup{userGroups} to UserGroup{dealerGroup required}
+}
+
+// Acesso individual às revendas
+relationship ManyToOne {
+  UserDealer{user(login) required} to User
+  UserDealer{dealer required} to Dealer
+  UserDealer{role required} to Role
+}
+
+// Responsabilidade pelas oportunidades
+relationship ManyToOne {
+  Opportunity{dealer required} to Dealer
+  Opportunity{responsibleUser(login)} to User
+}
+
+// Histórico das oportunidades
+relationship OneToMany {
+  Opportunity{history} to OpportunityHistory{opportunity required}
+}
+
+// Usuários envolvidos nas alterações
+relationship ManyToOne {
+  OpportunityHistory{previousUser(login)} to User
+  OpportunityHistory{newUser(login)} to User
+  OpportunityHistory{changedByUser(login)} to User
+}
+
+// =====================================
+// Configurações
+// =====================================
+
+dto DealerGroup, Dealer, UserGroup, UserDealer, Role, Opportunity, OpportunityHistory, ApplicationLog with mapstruct
+
+service DealerGroup, Dealer, UserGroup, UserDealer, Role, Opportunity, OpportunityHistory, ApplicationLog with serviceClass
+
+paginate DealerGroup, Dealer, UserGroup, UserDealer, Role, Opportunity, OpportunityHistory, ApplicationLog with pagination
